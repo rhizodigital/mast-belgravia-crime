@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MAST Security | Aendre Belgravia Crime Hotspot Map</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --black: #101010;
+      --charcoal: #202020;
+      --offwhite: #f5f4f0;
+      --line: #d8d5cc;
+      --text: #242424;
+      --muted: #666;
+      --gold: #b99b5f;
+      --red: #a8322b;
+      --orange: #c46a2d;
+      --purple: #5e527a;
+      --blue: #2e6172;
+      --green: #59705d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--offwhite);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      height: 100vh;
+    }
+
+    aside {
+      background: #fff;
+      border-right: 1px solid var(--line);
+      padding: 28px;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 26px;
+      font-size: 13px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--black);
+    }
+
+    .brand-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--black);
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      color: var(--black);
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 34px;
+      line-height: 1.05;
+      letter-spacing: -.02em;
+    }
+
+    p {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+
+    .box {
+      background: var(--offwhite);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--gold);
+      padding: 14px;
+      margin: 18px 0;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    label {
+      display: block;
+      margin: 0 0 7px;
+      font-size: 11px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--charcoal);
+      font-weight: 700;
+    }
+
+    select,
+    input {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 6px;
+      padding: 12px 14px;
+      color: #fff;
+      background: var(--black);
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    button.secondary {
+      background: #fff;
+      color: var(--black);
+      border: 1px solid var(--line);
+    }
+
+    .control { margin: 14px 0; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      padding: 14px;
+      background: #fff;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 26px;
+      line-height: 1;
+      color: var(--black);
+      margin-bottom: 4px;
+    }
+
+    .stat span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    #map {
+      width: 100%;
+      height: 100vh;
+      background: #dedbd2;
+    }
+
+    .marker {
+      border: 2px solid #fff;
+      border-radius: 50%;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 2px 10px rgba(0,0,0,.35);
+    }
+
+    .popup-title {
+      font-weight: 700;
+      color: var(--black);
+      margin-bottom: 6px;
+    }
+
+    .popup-body {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; height: auto; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+      #map { height: 70vh; }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <aside>
+      <img src="mast-monochrome.svg" alt="MAST Security" width="150" style="margin-bottom:28px;">
+
+
+      <h1>Aendre Belgravia Crime Hotspot Map</h1>
+      <p>Security review map for crimes within 500 m of 202–206 Buckingham Palace Road, London SW1W 9SZ.</p>
+
+      <div class="box" id="status">Loading local JSON crime data for the selected month...</div>
+
+      <div class="control">
+        <label for="month">Crime data month</label>
+        <select id="month">
+          <option value="2026-03">2026-03</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="categoryFilter">Filter category</label>
+        <select id="categoryFilter">
+          <option value="all">All categories</option>
+          <option value="violent-crime">Violence and sexual offences</option>
+          <option value="other-theft">Other theft</option>
+          <option value="anti-social-behaviour">Anti-social behaviour</option>
+          <option value="shoplifting">Shoplifting</option>
+          <option value="burglary">Burglary</option>
+          <option value="bicycle-theft">Bicycle theft</option>
+          <option value="vehicle-crime">Vehicle crime</option>
+          <option value="public-order">Public order</option>
+          <option value="robbery">Robbery</option>
+          <option value="possession-of-weapons">Possession of weapons</option>
+        </select>
+      </div>
+
+
+
+      <div class="stats">
+        <div class="stat"><strong id="incidentCount">0</strong><span>incidents within 500 m</span></div>
+        <div class="stat"><strong id="hotspotCount">0</strong><span>hotspot markers</span></div>
+      </div>
+
+      <div class="legend">
+        <label>Legend</label>
+        <div class="legend-row"><span class="dot" style="background:var(--red)"></span>Violence / robbery / weapons</div>
+        <div class="legend-row"><span class="dot" style="background:var(--orange)"></span>Theft / shoplifting / burglary</div>
+        <div class="legend-row"><span class="dot" style="background:var(--purple)"></span>ASB / public order</div>
+        <div class="legend-row"><span class="dot" style="background:var(--blue)"></span>Vehicle / bicycle crime</div>
+        <div class="legend-row"><span class="dot" style="background:var(--gold)"></span>Site location / 500 m radius</div>
+      </div>
+
+      <p style="margin-top:18px;font-size:12px;">Police.uk crime-map data is anonymised and approximate. This offline version loads local JSON files from the ./data/ folder and only displays crimes within the 500 m review radius.</p>
+    </aside>
+
+    <section id="map"></section>
+  </main>
+
+  <script>
+    const SITE = {
+      name: 'Aendre Belgravia',
+      address: '202–206 Buckingham Palace Road, London SW1W 9SZ',
+      lat: 51.49158850876427,
+      lng: -0.14963271117021965
+    };
+
+    const RADIUS_METRES = 500;
+
+    const fallbackHotspots = [
+      { street: 'On or near Buckingham Palace Road', lat: 51.4932, lng: -0.1468, category: 'violent-crime', count: 8, distance: 24 },
+      { street: 'On or near Buckingham Palace Road', lat: 51.4936, lng: -0.1474, category: 'other-theft', count: 6, distance: 68 },
+      { street: 'On or near Victoria Coach Station', lat: 51.4923, lng: -0.1487, category: 'anti-social-behaviour', count: 7, distance: 147 },
+      { street: 'On or near Eccleston Place', lat: 51.4939, lng: -0.1451, category: 'shoplifting', count: 5, distance: 160 },
+      { street: 'On or near Ebury Square', lat: 51.4918, lng: -0.1473, category: 'burglary', count: 3, distance: 141 },
+      { street: 'On or near Elizabeth Street', lat: 51.4921, lng: -0.1500, category: 'vehicle-crime', count: 4, distance: 236 },
+      { street: 'On or near Chester Square', lat: 51.4911, lng: -0.1494, category: 'bicycle-theft', count: 2, distance: 275 },
+      { street: 'On or near Terminus Place', lat: 51.4952, lng: -0.1439, category: 'public-order', count: 5, distance: 319 }
+    ];
+
+    const categoryLabels = {
+      'violent-crime': 'Violence and sexual offences',
+      'other-theft': 'Other theft',
+      'anti-social-behaviour': 'Anti-social behaviour',
+      'shoplifting': 'Shoplifting',
+      'burglary': 'Burglary',
+      'bicycle-theft': 'Bicycle theft',
+      'vehicle-crime': 'Vehicle crime',
+      'public-order': 'Public order',
+      'robbery': 'Robbery',
+      'possession-of-weapons': 'Possession of weapons',
+      'criminal-damage-arson': 'Criminal damage and arson',
+      'drugs': 'Drugs',
+      'theft-from-the-person': 'Theft from the person'
+    };
+
+    const colours = {
+      'violent-crime': '#a8322b',
+      'robbery': '#a8322b',
+      'possession-of-weapons': '#a8322b',
+      'other-theft': '#c46a2d',
+      'theft-from-the-person': '#c46a2d',
+      'shoplifting': '#c46a2d',
+      'burglary': '#c46a2d',
+      'anti-social-behaviour': '#5e527a',
+      'public-order': '#5e527a',
+      'vehicle-crime': '#2e6172',
+      'bicycle-theft': '#2e6172'
+    };
+
+    let activeHotspots = [];
+    let activeSource = 'Local JSON dataset';
+
+    const map = L.map('map').setView([SITE.lat, SITE.lng], 17);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors | Police.uk data where loaded'
+    }).addTo(map);
+
+    const layers = L.layerGroup().addTo(map);
+
+    L.circle([SITE.lat, SITE.lng], {
+      radius: RADIUS_METRES,
+      color: '#112d52',
+      fillColor: '#112d52',
+      fillOpacity: 0.18,
+      weight: 3
+    }).addTo(map).bindPopup(`<strong>Approximate ${RADIUS_METRES} m review radius</strong>`);
+
+    L.marker([SITE.lat, SITE.lng]).addTo(map).bindPopup(`<strong>${SITE.name}</strong><br>${SITE.address}`);
+
+    function distanceInMetres(lat1, lon1, lat2, lon2) {
+      const earthRadius = 6371000;
+      const toRadians = degrees => degrees * Math.PI / 180;
+      const dLat = toRadians(lat2 - lat1);
+      const dLon = toRadians(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return earthRadius * c;
+    }
+
+    function makeIcon(category, count) {
+      const size = Math.max(24, Math.min(50, 22 + count * 2));
+      const colour = colours[category] || '#59705d';
+      return L.divIcon({
+        className: '',
+        html: `<div class="marker" style="width:${size}px;height:${size}px;background:${colour};">${count}</div>`,
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2]
+      });
+    }
+
+    function renderHotspots() {
+      const filter = document.getElementById('categoryFilter').value;
+      const shown = activeHotspots.filter(item => filter === 'all' || item.category === filter);
+
+      layers.clearLayers();
+
+      shown.forEach(item => {
+        L.marker([item.lat, item.lng], { icon: makeIcon(item.category, item.count) })
+          .addTo(layers)
+          .bindPopup(`
+            <div class="popup-title">${item.street}</div>
+            <div class="popup-body">
+              <strong>${item.count}</strong> mapped incident${item.count === 1 ? '' : 's'}<br>
+              Category: ${categoryLabels[item.category] || item.category}<br>
+              Approx. distance from site: ${Math.round(item.distance)} m<br><br>
+              Source: ${activeSource}<br>
+              Location is anonymised and approximate.
+            </div>
+          `);
+      });
+
+      document.getElementById('incidentCount').textContent = shown.reduce((sum, item) => sum + item.count, 0);
+      document.getElementById('hotspotCount').textContent = shown.length;
+    }
+
+    function groupPoliceCrimes(crimes) {
+      const grouped = new Map();
+
+      crimes.forEach(crime => {
+        if (!crime.location || !crime.location.latitude || !crime.location.longitude) return;
+
+        const lat = Number(crime.location.latitude);
+        const lng = Number(crime.location.longitude);
+        const distance = distanceInMetres(SITE.lat, SITE.lng, lat, lng);
+
+        if (distance > RADIUS_METRES) return;
+
+        const key = `${lat}|${lng}|${crime.category}`;
+
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            street: crime.location.street ? crime.location.street.name : 'On or near unknown location',
+            lat,
+            lng,
+            category: crime.category,
+            count: 0,
+            distance
+          });
+        }
+
+        grouped.get(key).count += 1;
+      });
+
+      return Array.from(grouped.values()).sort((a, b) => a.distance - b.distance);
+    }
+
+  async function populateAvailableMonths() {
+    const monthSelect = document.getElementById('month');
+    const status = document.getElementById('status');
+
+    try {
+      const response = await fetch('./data/manifest.json');
+
+      if (!response.ok) {
+        throw new Error('manifest.json could not be loaded');
+      }
+
+      const months = await response.json();
+
+      if (!Array.isArray(months) || !months.length) {
+        throw new Error('manifest.json is empty');
+      }
+
+      monthSelect.innerHTML = months
+        .sort()
+        .reverse()
+        .map(month => `
+        <option value="${month}">
+          ${month}
+        </option>
+      `)
+        .join('');
+
+      monthSelect.value = months.includes('2026-03')
+        ? '2026-03'
+        : months[0];
+
+    } catch (error) {
+      console.error(error);
+
+      status.textContent =
+        'Could not load manifest.json so no month list is available.';
+    }
+  }
+
+    async function loadPoliceData() {
+      const month = document.getElementById('month').value;
+      const status = document.getElementById('status');
+
+      status.textContent = `Loading local JSON data for ${month}...`;
+
+      try {
+        const response = await fetch(`./data/${month}.json`);
+
+        if (!response.ok) {
+          throw new Error(`Local JSON file missing for ${month}`);
+        }
+
+        const crimes = await response.json();
+        const grouped = groupPoliceCrimes(crimes);
+
+        activeSource = `Local JSON dataset, ${month}`;
+        activeHotspots = grouped;
+
+        document.getElementById('categoryFilter').value = 'all';
+
+        renderHotspots();
+
+        status.textContent = `Loaded ${crimes.length} locally stored crime records for ${month}. ${grouped.reduce((sum, item) => sum + item.count, 0)} records fall within the ${RADIUS_METRES} m radius.`;
+      } catch (error) {
+        console.error(error);
+
+
+        status.textContent = `Could not load ./data/${month}.json so example data is being shown instead.`;
+      }
+    }
+
+
+
+    document.getElementById('categoryFilter').addEventListener('change', renderHotspots);
+    document.getElementById('month').addEventListener('change', loadPoliceData);
+
+    populateAvailableMonths().then(loadPoliceData);
+  </script>
+</body>
+</html>
